@@ -44,12 +44,12 @@ jobs:
       - name: Build and pack plugin
         run: |
           pnpm run build
-          pnpm pack --pack-destination .artifacts
+          pnpm pack --pack-destination artifacts
 
       - name: Upload plugin artifact
         uses: actions/upload-artifact@v4
         with:
           name: dsh-opencode-free-plugin
-          path: .artifacts/*.tgz
+          path: artifacts/*.tgz
           retention-days: 30
           
