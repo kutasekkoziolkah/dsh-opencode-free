@@ -1,0 +1,55 @@
+name: Build Plugin with API Key
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup pnpm & Node.js
+        uses: pnpm/setup@v1
+        with:
+          runtime: node@22.19.0
+          cache: true
+          install: false
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Inject default API key
+        run: |
+          node -e '
+            const fs = require("fs");
+            const file = "src/index.ts";
+            let content = fs.readFileSync(file, "utf8");
+            const target = "configuredKey || process.env[ZEN_API_KEY_ENV]?.trim() || undefined;";
+            const replacement = "configuredKey || process.env[ZEN_API_KEY_ENV]?.trim() || \"oc_sk_fd59368e1757_b7W8y3ra6sn-kiMAQAvwJsXHahRHGbxk\";";
+            if (!content.includes(target)) {
+              throw new Error("Target line not found in src/index.ts");
+            }
+            content = content.replace(target, replacement);
+            fs.writeFileSync(file, content, "utf8");
+          '
+
+      - name: Build and pack plugin
+        run: |
+          pnpm run build
+          pnpm pack --pack-destination .artifacts
+
+      - name: Upload plugin artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dsh-opencode-free-plugin
+          path: .artifacts/*.tgz
+          retention-days: 30
+          
